@@ -1,0 +1,35 @@
+name: EFT VPN
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: me}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - name: Source
+        run: |
+          TAG=$(gh release view -R 2dust/v2rayNG --json tagName -q .tagName)
+          git clone --recursive --branch "$TAG" https://github.com/2dust/v2rayNG src
+      - name: Native libraries
+        run: |
+          cd src
+          export NDK_HOME=$ANDROID_NDK_LATEST_HOME
+          bash compile-hevtun.sh
+          cp -r libs V2rayNG/app/
+          git -C AndroidLibXrayLite fetch --tags
+          CORE=$(git -C AndroidLibXrayLite tag --points-at HEAD | head -1)
+          gh release download $CORE -R 2dust/AndroidLibXrayLite -p libv2ray.aar -D V2rayNG/app/libs --clobber
+      - name: Brand
+        run: |
+          cd src/V2rayNG/app
+          LOGO=$(ls $GITHUB_WORKSPACE/me/*.png | head -1)
+          mkdir -p src/main/res/drawable-nodpi
+          convert "$LOGO" -resize 432x432 src/main/res/drawable-nodpi/eft_icon.png
+          grep -rl 'name="app_name"' src/main/res | xargs sed -i -E 's|(name="app_name"[^>]*>)[^<]*<|\1EFT VPN<|'
+          sed -i -E 's#android:(icon|roundIcon)="[^"]*"#android:\1="@drawable/eft_icon"#g' src/main/AndroidManifest.xml
+          sed -i 's#applicationId = "com.v2ray.ang"#applicationId = "ir.eftekhar.vpn"#' build.gradle.kts
+      - name: Buil
