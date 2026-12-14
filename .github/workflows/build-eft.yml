@@ -32,4 +32,16 @@ jobs:
           grep -rl 'name="app_name"' src/main/res | xargs sed -i -E 's|(name="app_name"[^>]*>)[^<]*<|\1EFT VPN<|'
           sed -i -E 's#android:(icon|roundIcon)="[^"]*"#android:\1="@drawable/eft_icon"#g' src/main/AndroidManifest.xml
           sed -i 's#applicationId = "com.v2ray.ang"#applicationId = "ir.eftekhar.vpn"#' build.gradle.kts
-      - name: Buil
+      - name: Build and sign
+        run: |
+          cd src/V2rayNG
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          echo "${{ secrets.KEYSTORE }}" | base64 -d > /tmp/eft.jks
+          SIGN=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          mkdir $GITHUB_WORKSPACE/out
+          for f in app/build/outputs/apk/*/release/*.apk; do
+            $SIGN sign --ks /tmp/eft.jks --ks-pass pass:eftvpn123 --out $GITHUB_WORKSPACE/out/$(basename $f) $f
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: EFT-VPN, path: out/*.apk}
