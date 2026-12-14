@@ -25,6 +25,8 @@ jobs:
           gh release download $CORE -R 2dust/AndroidLibXrayLite -p libv2ray.aar -D V2rayNG/app/libs --clobber
       - name: Brand
         run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
           cd src/V2rayNG/app
           LOGO=$(ls $GITHUB_WORKSPACE/me/*.png | head -1)
           mkdir -p src/main/res/drawable-nodpi
